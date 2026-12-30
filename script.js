@@ -1,41 +1,84 @@
-
 const display = document.getElementById("display");
 
-const buttons = document.querySelectorAll("button");
-
 let expression = "";
+function handleInput(value) {
 
-buttons.forEach(button => {
+    if (value === "C" || value === "AC") {
+        expression = "";
+        display.value = "";
+    }
 
-    button.addEventListener("click", () => {
+    else if (value === "DEL") {
+        expression = expression.slice(0, -1);
+        display.value = expression;
+    }
 
-        let value = button.innerText;
+    else {
+        expression += value;
+        display.value = expression;
+    }
+}
+console.log("Keyboard event listener loaded");
+document.addEventListener("keydown", event => {
+    console.log("Key pressed:", event.key);
+    const key = event.key;
 
-        if (value === "C") {
-            expression = "";
-            display.value = "";
-        }
+    if (/^[0-9]$/.test(key)) {
+        event.preventDefault();
+        handleInput(key);
+    }
+    else if (["+", "-", "*", "/", "%", "."].includes(key)) {
+        event.preventDefault();
 
-        else if (value === "=") {
-            try {
-                expression = expression.replaceAll("×", "*");
-                expression = expression.replaceAll("÷", "/");
-                expression = expression.replaceAll("−", "-");
+        let symbol = key;
 
-                display.value = eval(expression);
-                expression = display.value.toString();
+        if (key === "*") symbol = "×";
+        if (key === "/") symbol = "÷";
+        if (key === "-") symbol = "−";
 
-            } catch {
-                display.value = "Error";
-                expression = "";
-            }
-        }
-
-        else {
-            expression += value;
-            display.value = expression;
-        }
-
-    });
-
+        handleInput(symbol);
+    }
+    else if (key === "Enter") {
+        event.preventDefault();
+        calculate();
+    }
+    else if (key === "Backspace") {
+        event.preventDefault();
+        deleteLast();
+    }
+    else if (key === "Escape") {
+        event.preventDefault();
+        clearDisplay();
+    }
 });
+
+
+function calculate() {
+    try {
+        if (expression === "") return;
+
+        let result = expression
+            .replaceAll("×", "*")
+            .replaceAll("÷", "/")
+            .replaceAll("−", "-");
+
+        if (!/^[0-9+\-*/%.() ]+$/.test(result)) {
+            throw new Error("Invalid expression");
+        }
+
+        let answer = Function(
+            '"use strict"; return (' + result + ')'
+        )();
+
+        if (!Number.isFinite(answer)) {
+            throw new Error("Invalid result");
+        }
+
+        expression = String(answer);
+        display.value = expression;
+
+    } catch {
+        display.value = "Error";
+        expression = "";
+    }
+}
